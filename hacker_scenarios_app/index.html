@@ -1,0 +1,884 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Hacker‑Szenarien Simulation</title>
+  <!-- Font Awesome offline stylesheet for icons -->
+  <link rel="stylesheet" href="all.min.css">
+  <style>
+    :root {
+      /* Farbpalette angelehnt an das ursprüngliche Design */
+      --primary-red: #b3001a;
+      --bg-dark: #0f0f0f;
+      --panel-dark: #1c1c1c;
+      --text-light: #f5f5f5;
+      --card-bg: #212121;
+      --card-border: #444;
+      --card-selected-border: var(--primary-red);
+    }
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background-color: var(--bg-dark);
+      color: var(--text-light);
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      /* Dark to red gradient header matching the provided layout */
+      background: linear-gradient(90deg, #1a0713 0%, #5e0610 50%, #8a0914 100%);
+      color: #fff;
+      padding: 12px 24px;
+      border-bottom: 1px solid #34030b;
+    }
+
+    .header-left {
+      display: flex;
+      flex-direction: column;
+    }
+    .header-title {
+      font-size: 2rem;
+      font-weight: bold;
+      letter-spacing: 1px;
+      margin-bottom: 2px;
+      text-transform: uppercase;
+    }
+    .header-tagline {
+      font-size: 0.75rem;
+      letter-spacing: 0.5px;
+    }
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+    .header-item {
+      display: flex;
+      align-items: center;
+      font-size: 0.8rem;
+      cursor: default;
+      margin-left: 24px;
+    }
+    .header-icon {
+      font-size: 1rem;
+      margin-right: 4px;
+    }
+    /* Style Font Awesome icons in the header */
+    .header-item i {
+      font-size: 1.2rem;
+      margin-right: 6px;
+      color: #ddd;
+    }
+    .container {
+      flex: 1;
+      display: flex;
+      overflow: hidden;
+    }
+    /* Linke Spalte für Auswahlfelder */
+    .sidebar {
+      width: 40%;
+      min-width: 350px;
+      max-width: 480px;
+      background-color: var(--panel-dark);
+      padding: 20px 24px;
+      border-right: 1px solid #182030;
+      overflow-y: auto;
+    }
+    .sidebar h2 {
+      margin: 0 0 12px 0;
+      font-size: 0.9rem;
+      display: flex;
+      align-items: center;
+      color: #ccc;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .sidebar h2 .num {
+      display: inline-block;
+      width: 26px;
+      height: 26px;
+      line-height: 26px;
+      text-align: center;
+      border-radius: 50%;
+      background-color: var(--primary-red);
+      color: #fff;
+      font-size: 0.9rem;
+      margin-right: 8px;
+    }
+    .grid {
+      display: grid;
+      grid-gap: 10px;
+    }
+    .hack-grid {
+      grid-template-columns: repeat(4, 1fr);
+      margin-bottom: 30px;
+    }
+    .industry-grid {
+      grid-template-columns: repeat(5, 1fr);
+    }
+    .box {
+      background-color: #0e1827;
+      border: 1px solid #374356;
+      border-radius: 6px;
+      padding: 10px 4px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      text-align: center;
+      font-size: 0.7rem;
+      /* Etwas größere Höhe für bessere Lesbarkeit ohne Scrollbars */
+      min-height: 90px;
+      transition: border-color 0.2s, background-color 0.2s;
+    }
+    /* Icon styling for Font Awesome icons inside selection boxes */
+    .box i {
+      font-size: 1.6rem;
+      margin-bottom: 4px;
+      /* Icons werden als Outlines dargestellt: Füllfarbe transparent und rote Kontur */
+      color: transparent;
+      -webkit-text-stroke: 1.5px var(--primary-red);
+    }
+    .box.selected {
+      border-color: var(--primary-red);
+      background-color: #182b45;
+    }
+    /* Rechte Spalte für Ergebnisdarstellung */
+    .main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      padding: 20px;
+      overflow-y: auto;
+    }
+    .scenario-image {
+      position: relative;
+      height: 40%;
+      min-height: 220px;
+      border-radius: 8px;
+      overflow: hidden;
+      margin-bottom: 24px;
+      border: 1px solid #24385d;
+    }
+    .scenario-image img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    .category-overlay {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 3rem;
+      color: #fff;
+    }
+    .scenario-content {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+    }
+    /* Header above the scenario title containing crosshair and fixed label */
+    .scenario-header {
+      display: flex;
+      align-items: center;
+      margin-bottom: 6px;
+    }
+    .scenario-header i {
+      font-size: 1.1rem;
+      color: var(--primary-red);
+      margin-right: 6px;
+    }
+    .scenario-label {
+      font-size: 0.9rem;
+      letter-spacing: 0.5px;
+      color: #fff;
+    }
+    .scenario-title {
+      font-size: 1.2rem;
+      color: #aeb6c1;
+      margin-bottom: 12px;
+    }
+    .analysis-section {
+      flex: 1;
+    }
+    .analysis-section h3 {
+      font-size: 0.9rem;
+      color: var(--primary-red);
+      margin-bottom: 6px;
+      text-transform: uppercase;
+    }
+    .analysis-section p {
+      margin-top: 0;
+      margin-bottom: 16px;
+      line-height: 1.4;
+    }
+    .impacts {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .impact {
+      flex: 1 1 30%;
+      background-color: #0e1827;
+      border: 1px solid #24385d;
+      border-radius: 4px;
+      padding: 12px;
+    }
+    .impact h4 {
+      margin-top: 0;
+      margin-bottom: 6px;
+      font-size: 0.9rem;
+      color: var(--primary-red);
+      display: flex;
+      align-items: center;
+    }
+    .impact h4 i {
+      margin-right: 6px;
+      font-size: 1rem;
+      color: var(--primary-red);
+    }
+    .impact ul {
+      margin: 0;
+      padding-left: 18px;
+      list-style-type: disc;
+    }
+    .impact ul li {
+      margin-bottom: 4px;
+      font-size: 0.75rem;
+    }
+    .action-buttons {
+      margin-top: 20px;
+      display: flex;
+      gap: 10px;
+      width: 100%;
+    }
+    .action-buttons button {
+      padding: 12px 24px;
+      border: none;
+      border-radius: 4px;
+      font-size: 0.9rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    #runButton {
+      background-color: var(--primary-red);
+      color: #fff;
+      display: none;
+      text-transform: uppercase;
+      width: 100%;
+      justify-content: center;
+    }
+    #restartButton {
+      background-color: var(--card-border);
+      color: #fff;
+      display: none;
+    }
+
+    #runButton i {
+      font-size: 1.2rem;
+    }
+
+    #runButton span {
+      text-transform: uppercase;
+    }
+    /* Responsivität */
+    @media (max-width: 900px) {
+      .sidebar {
+        width: 100%;
+        max-width: none;
+        min-width: auto;
+      }
+      .container {
+        flex-direction: column;
+      }
+      .hack-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      .industry-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      .impact {
+        flex: 1 1 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-left">
+      <div class="header-title">HACKER‑SZENARIEN</div>
+      <div class="header-tagline">Erleben. Verstehen. Schützen.</div>
+    </div>
+    <div class="header-right">
+      <div class="header-item">
+        <i class="fas fa-circle-info" aria-hidden="true"></i>
+        <span class="header-text">Über diese App</span>
+      </div>
+      <div class="header-item">
+        <i class="fas fa-shield" aria-hidden="true"></i>
+        <span class="header-text">Schutzmaßnahmen</span>
+      </div>
+      <div class="header-item">
+        <i class="fas fa-lightbulb" aria-hidden="true"></i>
+        <span class="header-text">Tipps &amp; Best Practices</span>
+      </div>
+    </div>
+  </header>
+  <div class="container">
+    <!-- Linke Spalte: Auswahl -->
+    <div class="sidebar">
+      <h2><span class="num">1</span> Wähle Hacker‑Methode</h2>
+      <div id="hackGrid" class="grid hack-grid"></div>
+      <h2><span class="num">2</span> Wähle Angriffsziel / Branche</h2>
+      <div id="industryGrid" class="grid industry-grid"></div>
+    </div>
+    <!-- Rechte Spalte: Ergebnis -->
+    <div class="main">
+      <div class="scenario-image" id="scenarioImage">
+        <img src="images/infiltration_crop_final.png" alt="Szenario" id="defaultImage">
+        <div class="category-overlay" id="categoryOverlay" style="display: none;"></div>
+      </div>
+      <div class="scenario-content">
+        <!-- Scenario heading with crosshair icon and fixed label -->
+        <div class="scenario-header">
+          <i class="fa-solid fa-crosshairs"></i>
+          <span class="scenario-label">ANGRIFFSSZENARIO</span>
+        </div>
+        <!-- Dynamic scenario title -->
+        <div class="scenario-title" id="scenarioTitle">Noch nicht ausgewählt</div>
+        <div class="analysis-section">
+          <h3>Was passiert?</h3>
+          <p id="explanation" style="display:none;"></p>
+          <div class="impacts">
+            <div class="impact">
+              <h4><i class="fa-solid fa-industry"></i> Betriebliche Auswirkungen</h4>
+              <ul id="impactOperational" style="display:none;"></ul>
+            </div>
+            <div class="impact">
+              <h4><i class="fa-solid fa-money-bill-wave"></i> Finanzielle Auswirkungen</h4>
+              <ul id="impactFinancial" style="display:none;"></ul>
+            </div>
+            <div class="impact">
+              <h4><i class="fa-solid fa-user-check"></i> Reputationsauswirkungen</h4>
+              <ul id="impactReputation" style="display:none;"></ul>
+            </div>
+          </div>
+        </div>
+        <div class="action-buttons">
+          <button id="runButton"><i class="fa-solid fa-crosshairs"></i><span>Angriff ausführen</span></button>
+          <button id="restartButton">Neue Simulation</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script>
+    // Definition der Hacker-Methoden (20 Stück wie im Beispiel)
+    const hackMethods = [
+      {
+        id: 'phishing',
+        title: 'Phishing',
+        // Verwende einen einfachen Briefumschlag als Outline-Symbol
+        iconClass: 'fa-envelope',
+        desc:
+          'Phishing ist eine Social-Engineering-Technik, bei der Angreifer als vertrauenswürdige Instanz auftreten, um Benutzer zur Preisgabe sensibler Daten oder zum Öffnen schädlicher Links zu verleiten.'
+      },
+      {
+        id: 'ransomware',
+        title: 'Ransomware',
+        // Schloss‑Symbol als Zeichen für Verschlüsselung und Erpressung
+        iconClass: 'fa-lock',
+        desc:
+          'Ransomware ist Malware, die Dateien verschlüsselt und ein Lösegeld verlangt, häufig mit doppelt oder mehrfacher Erpressung, bei der auch vertrauliche Daten veröffentlicht werden können.'
+      },
+      {
+        id: 'malware',
+        title: 'Malware/Virus',
+        iconClass: 'fa-bug',
+        desc:
+          'Malware und Viren sind schädliche Programme, die Systeme infizieren, Daten manipulieren oder zerstören und sich oft über Netzwerke verbreiten.'
+      },
+      {
+        id: 'mitm',
+        title: 'Man-in-the-Middle',
+        iconClass: 'fa-network-wired',
+        desc:
+          'Bei Man-in-the-Middle-Angriffen platzieren sich Angreifer zwischen Kommunikationspartnern, um Daten abzufangen oder zu manipulieren.'
+      },
+      {
+        id: 'sql',
+        title: 'SQL-Injection',
+        // Eine Spritze symbolisiert das Einschleusen von Code
+        iconClass: 'fa-syringe',
+        desc:
+          'SQL-Injection nutzt anfällige Formulareingaben, um schädliche SQL-Befehle einzuschleusen und Datenbanken zu kompromittieren.'
+      },
+      {
+        id: 'ddos',
+        title: 'DDoS-Angriff',
+        // Netzwerkdiagramm mit verbundenen Knoten repräsentiert verteilte Angriffe
+        iconClass: 'fa-diagram-project',
+        desc:
+          'Distributed-Denial-of-Service-Angriffe überlasten Dienste mit hohen Anfragen, um sie unerreichbar zu machen.'
+      },
+      {
+        id: 'zero',
+        title: 'Zero-Day-Exploit',
+        iconClass: 'fa-shield-virus',
+        desc:
+          'Zero-Day-Exploits nutzen unbekannte Schwachstellen aus, bevor ein Patch existiert, was sie besonders gefährlich macht.'
+      },
+      {
+        id: 'dns',
+        title: 'DNS-Tunneling',
+        iconClass: 'fa-globe',
+        desc:
+          'DNS-Tunneling missbraucht das Domain Name System zum Verstecken von Datenverkehr und ermöglicht Datenexfiltration.'
+      },
+      {
+        id: 'xss',
+        title: 'XSS (Cross-Site Scripting)',
+        iconClass: 'fa-code',
+        desc:
+          'Cross-Site Scripting injiziert schädlichen Code in Webseiten, um Sitzungen zu kapern oder Benutzerdaten zu stehlen.'
+      },
+      {
+        id: 'brute',
+        title: 'Brute-Force-Angriff',
+        // Ein Hammer steht sinnbildlich für rohe Gewalt und gewaltsames Vorgehen
+        iconClass: 'fa-gavel',
+        desc:
+          'Brute-Force-Angriffe probieren automatisiert zahlreiche Passwortkombinationen aus, bis der Zugang erzwungen wird.'
+      },
+      {
+        id: 'spraying',
+        title: 'Passwort-Spraying',
+        // Ein Schlüssel symbolisiert das Austesten von Passwörtern
+        iconClass: 'fa-key',
+        desc:
+          'Beim Passwort-Spraying wird eine kleine Anzahl gängiger Passwörter auf viele Konten angewendet, um Sperren zu vermeiden.'
+      },
+      {
+        id: 'credential',
+        title: 'Credential Stuffing',
+        iconClass: 'fa-user-lock',
+        desc:
+          'Credential Stuffing nutzt gestohlene Zugangsdaten, um sich bei anderen Diensten mit denselben Kombinationen einzuloggen.'
+      },
+      {
+        id: 'clickjacking',
+        title: 'Clickjacking',
+        // Eine Kette stellt die heimliche Verknüpfung von Oberflächen dar
+        iconClass: 'fa-link',
+        desc:
+          'Clickjacking versteckt bösartige Schaltflächen hinter legitimen Oberflächen, um Benutzer zu ungewollten Klicks zu bewegen.'
+      },
+      {
+        id: 'session',
+        title: 'Session Hijacking',
+        // Ein Handschlag steht für die Übernahme einer laufenden Verbindung
+        iconClass: 'fa-handshake',
+        desc:
+          'Beim Session Hijacking kapern Angreifer eine aktive Sitzung, indem sie Session-IDs stehlen und die Identität des Benutzers übernehmen.'
+      },
+      {
+        id: 'backdoor',
+        title: 'Backdoors',
+        iconClass: 'fa-door-open',
+        desc:
+          'Backdoors sind geheime Hintertüren in Software, die Angreifern unautorisierten Zugang ermöglichen, oft unentdeckt.'
+      },
+      {
+        id: 'cyberespionage',
+        title: 'Cyber-Spionage',
+        iconClass: 'fa-user-secret',
+        desc:
+          'Cyber-Spionage zielt auf den Diebstahl sensibler Informationen durch staatliche oder wirtschaftliche Akteure, meist langfristig und verdeckt.'
+      },
+      {
+        id: 'supplychain',
+        title: 'Supply-Chain Angriff',
+        iconClass: 'fa-boxes-stacked',
+        desc:
+          'Supply-Chain-Angriffe kompromittieren Zulieferer, um über vertrauenswürdige Updates oder Komponenten in das Zielnetzwerk einzudringen.'
+      },
+      {
+        id: 'csrf',
+        title: 'CSRF (Sea Surfing)',
+        iconClass: 'fa-arrows-rotate',
+        desc:
+          'Cross-Site Request Forgery zwingt einen authentifizierten Benutzer dazu, ungewollte Aktionen auf einer vertrauenswürdigen Website auszuführen.'
+      },
+      {
+        id: 'dataexfil',
+        title: 'Datenexfiltration',
+        iconClass: 'fa-upload',
+        desc:
+          'Datenexfiltration bezeichnet das unbemerkte Abfließen sensibler Daten aus einer geschützten Umgebung.'
+      },
+      {
+        id: 'others',
+        title: 'Weitere Methoden',
+        iconClass: 'fa-ellipsis',
+        desc:
+          'Sonstige Angriffsarten, die hier nicht separat aufgeführt sind, aber ebenfalls große Gefahren bergen.'
+      }
+    ];
+    // Definition der Branchen (10 Stück wie im Beispiel)
+    const industries = [
+      { id: 'manufacturing', title: 'Fertigung & Produktion', iconClass: 'fa-industry' },
+      { id: 'healthcare', title: 'Gesundheitswesen', iconClass: 'fa-house-medical' },
+      { id: 'finance', title: 'Finanzdienstleistungen', iconClass: 'fa-landmark' },
+      { id: 'retail', title: 'Handel & E-Commerce', iconClass: 'fa-cart-shopping' },
+      { id: 'it', title: 'IT & Digitalisierung', iconClass: 'fa-laptop-code' },
+      { id: 'government', title: 'Öffentliche Verwaltung', iconClass: 'fa-landmark-dome' },
+      { id: 'energy', title: 'Energie & Versorgung', iconClass: 'fa-bolt' },
+      { id: 'transport', title: 'Transport & Logistik', iconClass: 'fa-truck' },
+      { id: 'education', title: 'Bildung & Forschung', iconClass: 'fa-graduation-cap' },
+      { id: 'other', title: 'Weitere Branchen', iconClass: 'fa-ellipsis' }
+    ];
+    // Branchenspezifische Farben für den Hintergrund (verdunkelt)
+    const industryVisuals = {
+      manufacturing: { color: '#4a2020', emoji: '🏭' },
+      healthcare: { color: '#204a3c', emoji: '🏥' },
+      finance: { color: '#423c20', emoji: '🏦' },
+      retail: { color: '#203c4a', emoji: '🛒' },
+      it: { color: '#30204a', emoji: '💻' },
+      government: { color: '#4a3030', emoji: '🏛️' },
+      energy: { color: '#4a2f20', emoji: '⚡' },
+      transport: { color: '#403020', emoji: '🚚' },
+      education: { color: '#20404a', emoji: '🎓' },
+      other: { color: '#2f2f2f', emoji: '🔧' }
+    };
+    // Branchen- und gruppenbezogene Auswirkungen
+    const categoryImpacts = {
+      manufacturing: {
+        operational: [
+          'Produktionsstillstand und Maschinenstilllegung',
+          'Störungen in der Lieferkette und Verzögerungen',
+          'Qualitätskontrollen sind beeinträchtigt und Ausfallzeiten steigen'
+        ],
+        financial: [
+          'Mehrmillionen Verluste durch Unterbrechung',
+          'Hohe Kosten für Wiederherstellung und Ersatzteile',
+          'Umsatz- und Vertragsstrafen aufgrund verpasster Liefertermine'
+        ],
+        reputation: [
+          'Verlust des Kundenvertrauens durch Lieferausfälle',
+          'Rufschädigung als unsicherer Hersteller',
+          'Schwierigkeiten bei der Einhaltung von Standards und Zertifizierungen'
+        ]
+      },
+      healthcare: {
+        operational: [
+          'Unterbrechung der Patientenversorgung und Terminverschiebungen',
+          'Längere Aufenthaltszeiten und erhöhte Komplikationen',
+          'Kritische Geräte und IT-Systeme fallen aus'
+        ],
+        financial: [
+          'Hohe Wiederherstellungs- und Sanierungskosten',
+          'Mögliche Bußgelder wegen Datenschutzverletzungen',
+          'Einnahmeverluste durch Ausfall von Operations- und Praxisdiensten'
+        ],
+        reputation: [
+          'Verlust des Vertrauens der Patienten und Angehörigen',
+          'Negative Medienberichterstattung und Rufschädigung',
+          'Rechtsstreitigkeiten und regulatorische Untersuchungen'
+        ]
+      },
+      finance: {
+        operational: [
+          'Zahlungsströme und Transaktionen sind unterbrochen',
+          'Konto- und Zugriffssysteme sind zeitweise nicht erreichbar',
+          'Backoffice-Prozesse wie Buchhaltung verzögern sich'
+        ],
+        financial: [
+          'Hohe finanzielle Verluste durch Betrug und Ausfälle',
+          'Bußgelder und Strafen von Aufsichtsbehörden',
+          'Schadensersatzansprüche gegenüber Kunden'
+        ],
+        reputation: [
+          'Verlust des Kundenvertrauens und Abwanderung',
+          'Negative Schlagzeilen in den Medien',
+          'Schwierigkeiten bei der Neukundengewinnung'
+        ]
+      },
+      retail: {
+        operational: [
+          'Zahlungs- und Kassensysteme fallen aus',
+          'Online-Shops sind nicht erreichbar',
+          'Lieferungen verzögern sich und Bestände sind unklar'
+        ],
+        financial: [
+          'Umsatzverluste durch abgebrochene Verkäufe',
+          'Kosten für Stornierungen und Rückerstattungen',
+          'Mehrkosten für Notfalllogistik und Kundenservice'
+        ],
+        reputation: [
+          'Unzufriedene Kunden und negative Bewertungen',
+          'Verlust der Markenreputation als zuverlässiger Händler',
+          'Kundenabwanderung zu Wettbewerbern'
+        ]
+      },
+      it: {
+        operational: [
+          'Systeme und Anwendungen sind nicht verfügbar',
+          'Datensicherung und Wiederherstellung nehmen Zeit in Anspruch',
+          'Projekt- und Entwicklungsverzögerungen'
+        ],
+        financial: [
+          'Hohe Kosten für Incident-Response und Patches',
+          'Bußgelder für Datenschutzverletzungen',
+          'Verlust von Service-Level-Vergütungen'
+        ],
+        reputation: [
+          'Verlust des Vertrauens von Kunden und Partnern',
+          'Schaden am Markenimage als unsicherer Anbieter',
+          'Negatives Feedback und mögliche Vertragskündigungen'
+        ]
+      },
+      government: {
+        operational: [
+          'Behördliche Dienstleistungen sind nicht verfügbar',
+          'Verzögerungen bei Verwaltungsprozessen',
+          'Kommunikationssysteme und Bürgerportale fallen aus'
+        ],
+        financial: [
+          'Kosten für Wiederaufbau und Verbesserung der Sicherheitsinfrastruktur',
+          'Mögliche Bußgelder wegen Datenverstößen',
+          'Rechts- und Haftungskosten'
+        ],
+        reputation: [
+          'Verlust des Vertrauens der Bürger',
+          'Politische Verantwortung und Kritik',
+          'Negative Presse und öffentliche Wahrnehmung'
+        ]
+      },
+      energy: {
+        operational: [
+          'Strom- oder Gaslieferung ist unterbrochen',
+          'Kritische Steuerungssysteme fallen aus',
+          'Gefahr von Überlastungen und Sicherheitsvorfällen'
+        ],
+        financial: [
+          'Umsatzverluste durch Ausfall der Energieversorgung',
+          'Vertragsstrafen und regulatorische Sanktionen',
+          'Hohe Wiederherstellungskosten für Infrastruktur'
+        ],
+        reputation: [
+          'Verlust des Vertrauens der Verbraucher',
+          'Negative Medienberichterstattung',
+          'Langfristiger Imageverlust als Versorger'
+        ]
+      },
+      transport: {
+        operational: [
+          'Logistikketten kommen zum Erliegen',
+          'Routenplanung und Tracking funktionieren nicht',
+          'Transportmittel können nicht effektiv koordiniert werden'
+        ],
+        financial: [
+          'Hohe Kosten durch Verspätungen und Umsatzausfälle',
+          'Vertragsstrafen wegen nicht eingehaltenen Lieferzeiten',
+          'Mehrkosten für Ausweichrouten und Ersatzflotten'
+        ],
+        reputation: [
+          'Reputationsschäden als unzuverlässiger Dienstleister',
+          'Verlust von Geschäftspartnern und Kunden',
+          'Schwierigkeiten bei zukünftigen Ausschreibungen'
+        ]
+      },
+      education: {
+        operational: [
+          'Digitale Lernplattformen sind offline',
+          'Forschungsdaten und Unterlagen sind nicht zugänglich',
+          'Kommunikation zwischen Lehrenden und Studierenden ist gestört'
+        ],
+        financial: [
+          'Kosten für Wiederherstellung der IT-Infrastruktur',
+          'Mögliche Verluste von Fördergeldern und Spenden',
+          'Mehrkosten für alternative Lernmethoden'
+        ],
+        reputation: [
+          'Rufschädigung als unsichere Einrichtung',
+          'Verlust des Vertrauens von Studierenden und Partnern',
+          'Negative Rankings und mediale Berichte'
+        ]
+      },
+      other: {
+        operational: [
+          'Allgemeine Betriebsunterbrechung und Ausfälle',
+          'Einschränkung von Service- oder Produktionsprozessen',
+          'Mitarbeiter können ihre Arbeit nicht fortsetzen'
+        ],
+        financial: [
+          'Einnahmeverluste durch Betriebsunterbrechung',
+          'Kosten für Wiederherstellung und Sicherheitsverbesserungen',
+          'Eventuelle Bußgelder und Rechtskosten'
+        ],
+        reputation: [
+          'Allgemeiner Vertrauensverlust bei Kunden und Partnern',
+          'Negative Berichterstattung',
+          'Risiko langfristiger Image-Schäden'
+        ]
+      }
+    };
+
+    // Variablen zur Speicherung der getroffenen Auswahl
+    let selectedAttack = null;
+    let selectedIndustry = null;
+
+    // Referenzen zu DOM-Elementen
+    const hackGridEl = document.getElementById('hackGrid');
+    const industryGridEl = document.getElementById('industryGrid');
+    const scenarioTitleEl = document.getElementById('scenarioTitle');
+    const explanationEl = document.getElementById('explanation');
+    const impactOpEl = document.getElementById('impactOperational');
+    const impactFinEl = document.getElementById('impactFinancial');
+    const impactRepEl = document.getElementById('impactReputation');
+    const runButton = document.getElementById('runButton');
+    const restartButton = document.getElementById('restartButton');
+    const scenarioImageEl = document.getElementById('scenarioImage');
+    const categoryOverlay = document.getElementById('categoryOverlay');
+
+    // Funktion zum Erstellen der Auswahlboxen
+    function createBox(item, gridEl, type) {
+      const div = document.createElement('div');
+      div.classList.add('box');
+      // Attribute for selection tracking
+      div.dataset[type] = item.id;
+      // Create icon element using Font Awesome classes
+      const iconEl = document.createElement('i');
+      // Use the fa-solid prefix to access solid icon styles
+      iconEl.className = `fa-solid ${item.iconClass || ''}`;
+      // Set aria-hidden for accessibility
+      iconEl.setAttribute('aria-hidden', 'true');
+      const labelSpan = document.createElement('span');
+      labelSpan.textContent = item.title;
+      // Append to box
+      div.appendChild(iconEl);
+      div.appendChild(labelSpan);
+      // Click handler
+      div.addEventListener('click', () => {
+        selectBox(div, type);
+      });
+      gridEl.appendChild(div);
+    }
+
+    // Erstellung der Raster
+    hackMethods.forEach(item => createBox(item, hackGridEl, 'attack'));
+    industries.forEach(item => createBox(item, industryGridEl, 'industry'));
+
+    // Auswahl einer Box
+    function selectBox(div, type) {
+      // Alte Auswahl in diesem Bereich entfernen
+      const selector = type === 'attack' ? '[data-attack]' : '[data-industry]';
+      document.querySelectorAll('.box' + selector).forEach(el => {
+        el.classList.remove('selected');
+      });
+      // Aktuelle Box markieren
+      div.classList.add('selected');
+      // Speichern
+      if (type === 'attack') {
+        selectedAttack = hackMethods.find(h => h.id === div.dataset.attack);
+      } else {
+        selectedIndustry = industries.find(i => i.id === div.dataset.industry);
+      }
+      updateScenarioTitle();
+      // Button einblenden, wenn beide ausgewählt
+      if (selectedAttack && selectedIndustry) {
+        runButton.style.display = 'inline-block';
+      }
+    }
+
+    // Aktualisierung des Szenariotitels
+    function updateScenarioTitle() {
+      if (selectedAttack && selectedIndustry) {
+        scenarioTitleEl.textContent = `${selectedAttack.title}-Angriff auf ${selectedIndustry.title}`;
+      } else if (selectedAttack) {
+        scenarioTitleEl.textContent = `${selectedAttack.title}-Angriff`;
+      } else if (selectedIndustry) {
+        scenarioTitleEl.textContent = `Angriff auf ${selectedIndustry.title}`;
+      } else {
+        scenarioTitleEl.textContent = 'Noch nicht ausgewählt';
+      }
+    }
+
+    // Funktion zum Durchführen des Angriffs
+    function runSimulation() {
+      if (!selectedAttack || !selectedIndustry) return;
+      // Anzeigen der Erklärung
+      explanationEl.style.display = 'block';
+      explanationEl.textContent = selectedAttack.desc;
+      // Anzeigen der Auswirkungen (Listen)
+      const impacts = categoryImpacts[selectedIndustry.id] || categoryImpacts.other;
+      fillList(impactOpEl, impacts.operational);
+      fillList(impactFinEl, impacts.financial);
+      fillList(impactRepEl, impacts.reputation);
+      impactOpEl.style.display = 'block';
+      impactFinEl.style.display = 'block';
+      impactRepEl.style.display = 'block';
+      // Bild für Branche anzeigen
+      // Anstelle eines neuen Hintergrundbildes belassen wir das Basismotiv
+      // und zeigen lediglich ein großes Branchen-Emoji an.
+      const visual = industryVisuals[selectedIndustry.id] || industryVisuals.other;
+      categoryOverlay.style.display = 'flex';
+      categoryOverlay.textContent = visual.emoji;
+      categoryOverlay.style.background = 'rgba(0, 0, 0, 0.6)';
+      categoryOverlay.style.fontSize = '4rem';
+      // Button und Restart steuern
+      runButton.style.display = 'none';
+      restartButton.style.display = 'inline-block';
+    }
+
+    function fillList(ulEl, items) {
+      ulEl.innerHTML = '';
+      items.forEach(item => {
+        const li = document.createElement('li');
+        li.textContent = item;
+        ulEl.appendChild(li);
+      });
+    }
+
+    // Neustart-Funktion
+    function restartSimulation() {
+      // Auswahl zurücksetzen
+      document.querySelectorAll('.box.selected').forEach(el => el.classList.remove('selected'));
+      selectedAttack = null;
+      selectedIndustry = null;
+      updateScenarioTitle();
+      // Texte ausblenden
+      explanationEl.style.display = 'none';
+      impactOpEl.style.display = 'none';
+      impactFinEl.style.display = 'none';
+      impactRepEl.style.display = 'none';
+      // Overlay zurücksetzen
+      categoryOverlay.style.display = 'none';
+      categoryOverlay.style.background = 'none';
+      categoryOverlay.textContent = '';
+      // Buttons umschalten
+      runButton.style.display = 'none';
+      restartButton.style.display = 'none';
+    }
+
+    // Event Listener
+    runButton.addEventListener('click', runSimulation);
+    restartButton.addEventListener('click', restartSimulation);
+  </script>
+</body>
+</html>
